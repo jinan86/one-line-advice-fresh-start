@@ -1,54 +1,52 @@
-"""Write one line of advice for someone starting over to /output/entry.txt.
+"""One line of advice for someone starting over.
 
-Stdlib only, no network. The program checks its own output before it
-exits: the text must be a single line of 1-120 characters, not only
-whitespace, ending with a full stop.
+Writes the line to /output/entry.txt: UTF-8, a single line, 1-120
+characters. Standard library only; no network, no input, no arguments.
 """
 
-import hashlib
-import os
-import sys
+from hashlib import sha256
+from pathlib import Path
 
-ENTRY = (
-    "Text one person you trust today and say, 'I'm starting again' "
-    "\u2014 you don't have to do it alone."
-)
-
-OUTPUT_PATH = "/output/entry.txt"
+ADVICE = "Text one person you trust today and say, 'I'm starting again' \u2014 you don't have to do it alone."
+DESTINATION = Path("/output/entry.txt")
+LIMIT = 120
 
 
-def validate(text: str) -> None:
+def problems(text):
+    found = []
     if not text.strip():
-        raise ValueError("entry is empty or whitespace only")
-    if len(text) > 120:
-        raise ValueError(f"entry is {len(text)} characters, over the 120 limit")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
-    if "  " in text:
-        raise ValueError("entry contains a double space")
+        found.append("blank")
+    if len(text) > LIMIT:
+        found.append("too long")
     if text != text.strip():
-        raise ValueError("entry has leading or trailing whitespace")
-    if not text.endswith("."):
-        raise ValueError("entry must end with a full stop")
+        found.append("outer whitespace")
+    if any(ch in text for ch in "\r\n"):
+        found.append("more than one line")
+    if "  " in text or "\t" in text:
+        found.append("doubled or tab spacing")
     if not text[0].isupper():
-        raise ValueError("entry must start with a capital letter")
+        found.append("must open with a capital")
+    if not text.endswith("."):
+        found.append("must close with a full stop")
+    if len(text.split()) < 5:
+        found.append("too few words")
+    if text.count(".") != 1:
+        found.append("must be exactly one sentence")
+    return found
 
 
-def main() -> int:
-    validate(ENTRY)
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as handle:
-        handle.write(ENTRY)
-    with open(OUTPUT_PATH, "r", encoding="utf-8") as handle:
-        written = handle.read()
-    validate(written)
-    if written != ENTRY:
-        raise ValueError("written entry does not match the intended text")
-    digest = hashlib.sha256(written.encode("utf-8")).hexdigest()
-    print(f"wrote {len(written)} characters to {OUTPUT_PATH}")
-    print(f"sha256: {digest}")
-    return 0
+def run():
+    bad = problems(ADVICE)
+    if bad:
+        raise SystemExit("entry rejected: " + "; ".join(bad))
+    DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+    DESTINATION.write_text(ADVICE, encoding="utf-8")
+    back = DESTINATION.read_text(encoding="utf-8")
+    if back != ADVICE:
+        raise SystemExit("entry on disk differs from the intended line")
+    print("wrote", len(back), "characters to", DESTINATION)
+    print("sha256:", sha256(back.encode("utf-8")).hexdigest())
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    run()
