@@ -1,8 +1,8 @@
 """Write one line of advice for someone starting over to /output/entry.txt.
 
-Stdlib only, no network. The program validates its own output before
-exiting: the text must be a single line of 1-120 characters, not only
-whitespace, starting with a capital letter, with no doubled spaces.
+Stdlib only, no network. The program checks its own output before it
+exits: the text must be a single line of 1-120 characters, not only
+whitespace, ending with a full stop.
 """
 
 import hashlib
